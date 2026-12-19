@@ -1,7 +1,7 @@
 # Reproducible verification for the harness itself, in an image pinned by digest.
 #
 #   tests     every push and pull request: the full suite, the demos, the negative fixtures
-#   mutation  daily, on demand, or on a pull request labelled `full-mutation`: every mutant of
+#   mutation  on pull-request updates, main pushes and explicit dispatch: every mutant of
 #             every source file (no sampling), in four disjoint shards, merged into one count
 #
 # The pre-push hook is local and can be skipped; this is the check that cannot.
@@ -11,9 +11,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    types: [opened, synchronize, reopened, labeled]
-  schedule:
-    - cron: "41 9 * * *"
+    types: [opened, synchronize, reopened]
   workflow_dispatch:
 
 permissions:
@@ -40,6 +38,8 @@ jobs:
           persist-credentials: false
       - name: Build the pinned image
         run: bash ci/image.sh
+      - name: Reap orphaned test subprocesses (F-0115)
+        run: bash ci/run.sh -- python ci/process_reaping.py
       - name: Unit and integration tests
         run: bash ci/run.sh -- python -m unittest -v tests.test_units tests.test_loop
       - name: Demos (real git pushes to a local bare remote)
@@ -57,9 +57,7 @@ jobs:
 
   mutation:
     name: Full mutation, shard ${{ matrix.shard }} of 4
-    if: >-
-      github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'full-mutation'))
+    needs: tests
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     strategy:

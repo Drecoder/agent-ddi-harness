@@ -138,7 +138,7 @@ exact Debian version (`ci/Dockerfile`), as a non-root user with no network.
 | Job | When | What |
 |---|---|---|
 | `tests` | every push and pull request | the full suite, the three demos, and every negative fixture rejected for its stated reason |
-| `mutation` | daily, on demand, or on a pull request labelled `full-mutation` | every mutant of every source file in four shards, merged into one complete count (job summary and a `mutation-full` artifact) |
+| `mutation` | pull-request updates, main pushes, and explicit manual dispatch | every mutant of every source file in four shards, merged into one complete count (job summary and a `mutation-full` artifact) |
 
 `ci/image.sh` checks before every build that the git pin is still the base image's current
 Debian candidate; when a security update ships a newer git, CI fails with the version to repin
