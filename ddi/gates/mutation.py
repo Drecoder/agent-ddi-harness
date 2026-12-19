@@ -16,6 +16,7 @@ survived.
 import ast
 import copy
 import json
+import os
 import shlex
 import shutil
 import subprocess
@@ -103,6 +104,17 @@ def suite_cmd(work: Path, proj: dict, out: Path) -> list:
             "--tests", *proj["test_roots"], "--sources", *proj["source_roots"], "--no-trace"]
 
 
+def _pid_limit_events() -> int | None:
+    """The isolated Linux CI container opts in to kernel PID-limit evidence."""
+    if os.environ.get("DDI_VERIFY_PID_EVENTS") != "1":
+        return None
+    for path in (Path("/sys/fs/cgroup/pids.events"), Path("/sys/fs/cgroup/pids/pids.events")):
+        if path.is_file():
+            counters = dict(line.split() for line in path.read_text().splitlines())
+            return int(counters["max"])
+    raise RuntimeError("PID limit evidence unavailable in the mutation CI container")
+
+
 def run_mutants(root: Path, proj: dict, chosen: list, timeout_s: float) -> tuple:
     """Run the suite once per mutant in one scratch copy of root, restoring each file after.
     Returns (killed, survived, survivors, seconds). A timeout counts as killed."""
@@ -114,12 +126,15 @@ def run_mutants(root: Path, proj: dict, chosen: list, timeout_s: float) -> tuple
         originals = {rel: (work / rel).read_text() for rel in {c[0] for c in chosen}}
         cmd = suite_cmd(work, proj, Path(tmp) / "r.json")
         t0 = time.time()
+        pid_events = _pid_limit_events()
         for rel, tree, site in chosen:
             (work / rel).write_text(ast.unparse(mutate(tree, site)) + "\n")
             try:
                 dead = subprocess.run(cmd, cwd=work, capture_output=True, timeout=timeout_s).returncode != 0
             except subprocess.TimeoutExpired:
                 dead = True
+            if pid_events is not None and _pid_limit_events() != pid_events:
+                raise RuntimeError("PID limit reached during mutation verification; count is invalid")
             if dead:
                 killed += 1
             else:

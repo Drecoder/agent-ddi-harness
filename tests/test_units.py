@@ -445,6 +445,21 @@ class FullMutationMerge(unittest.TestCase):
 class MutationGateDetails(unittest.TestCase):
     """Survivors of the full-mutation change: the gate's arithmetic, limits and records."""
 
+    def test_pid_limit_event_cannot_be_counted_as_a_killed_mutant(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            (root / "example.py").write_text("def value(x):\n    return x + 1\n")
+            chosen = mutation.plan_mutants(root, ["example.py"])[:1]
+            self.assertTrue(chosen)
+            project = {"test_command": "python -m unittest"}
+            with patch.object(mutation, "_pid_limit_events", create=True, side_effect=[0, 1]), \
+                 patch.object(mutation.subprocess, "run", return_value=SimpleNamespace(returncode=1)):
+                with self.assertRaisesRegex(RuntimeError, "PID limit"):
+                    mutation.run_mutants(root, project, chosen, 5)
+
     def gate_with(self, killed, survived, n_survivors=0, files=("src/a.py",)):
         survivors = [{"file": "src/a.py", "line": i, "mutation": "Add->Sub"} for i in range(n_survivors)]
         cfg = {"project": {"test_roots": ["tests"], "source_roots": ["src"], "test_command": ""},

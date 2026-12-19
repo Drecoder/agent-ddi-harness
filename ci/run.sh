@@ -13,7 +13,7 @@ while [ $# -gt 0 ]; do
     *) echo "unknown option $1" >&2; exit 2 ;;
   esac
 done
-args=(--rm --init --network none --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/work:ro" -w "$wd")
+args=(--rm --init --network none -e DDI_VERIFY_PID_EVENTS=1 --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/work:ro" -w "$wd")
 if [ -n "$in" ]; then
   args+=(-v "$in:/in:ro")
 fi
