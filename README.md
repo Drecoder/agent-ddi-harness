@@ -4,6 +4,8 @@
 > and readable under the MIT license, and existing commit pins keep working, but no fixes or
 > security updates will be published here.
 >
+> Active development continues in `Drecoder/private-agent-ddi-harness`, which is a private repository.
+>
 > Known defect at retirement: the daily full-mutation run stops on shard 0 with
 > `BlockingIOError: [Errno 11]`, so no complete mutation count is published for this version. The
 > unmerged fix is on the branch `agent/kan-116-event-driven-verification`.
