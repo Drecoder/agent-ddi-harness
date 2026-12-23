@@ -1,5 +1,13 @@
 # agent-ddi-harness
 
+> **Retired.** This repository is no longer maintained and is being archived. The code stays public
+> and readable under the MIT license, and existing commit pins keep working, but no fixes or
+> security updates will be published here.
+>
+> Known defect at retirement: the daily full-mutation run stops on shard 0 with
+> `BlockingIOError: [Errno 11]`, so no complete mutation count is published for this version. The
+> unmerged fix is on the branch `agent/kan-116-event-driven-verification`.
+
 A local-first **pre-push harness for agents and CLI workflows**: one loop, governed by rules you
 write, that verifies a change before it leaves the machine and turns every failure into a
 structured CAPA draft instead of a log someone has to copy.
